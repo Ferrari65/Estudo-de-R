@@ -66,6 +66,14 @@ O TCH fictício é calculado em parte com o vigor real das imagens. O satélite 
 
 Para mudar de lugar, altere `FICTICIO_CENTRO` em `python/config.py`, apague `dados/ficticio` e rode de novo.
 
+### Mapa interativo em HTML
+
+```powershell
+python python/07_mapa_html.py --ficticio
+```
+
+Gera `resultados/ficticio/mapa.html`, que abre em qualquer navegador (precisa de internet para a imagem de fundo). Pode rodar a qualquer momento: ele usa o que já estiver pronto. Rode de novo no final para incluir TCH e previsão.
+
 ## 3. Rodar com a base pública
 
 A base tem 12 talhões comerciais do nordeste de São Paulo, com produtividade, corte, variedade, solo e polígonos (Barbosa et al., 2026). A licença é **CC BY-NC 4.0**: uso não comercial, com citação do DOI 10.57967/hf/6862.

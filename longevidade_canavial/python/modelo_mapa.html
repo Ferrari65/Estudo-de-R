@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Longevidade do canavial</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--papel:#f6f4ec;--tinta:#1d2a22;--suave:#59665d;--linha:#d8d6c8;--folha:#1f6b3f;--perda:#b4442a;
+  --fonte:"Bahnschrift","DIN Alternate","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-columns:390px 1fr;font:15px/1.45 var(--fonte);color:var(--tinta);background:var(--papel)}
+aside{overflow-y:auto;padding:26px 24px 20px;border-right:1px solid var(--linha)}
+h1{font-size:29px;line-height:1.08;font-weight:600;margin:0 0 8px;text-wrap:balance}
+h2{font-size:19px;font-weight:600;margin:0}
+h3{font-size:14px;font-weight:600;margin:20px 0 4px}
+p{margin:0}
+.suave{color:var(--suave);font-size:14px}
+.aviso{margin-top:14px;padding:10px 12px;background:#ece8d6;border-radius:6px;font-size:13.5px}
+.camadas{display:grid;gap:2px;margin:22px 0 0;padding:0;border:0}
+.camadas legend{padding:0;margin-bottom:6px;font-weight:600;font-size:14px}
+.camadas label{display:flex;gap:10px;align-items:center;padding:7px 10px;margin:0 -10px;border-radius:6px;cursor:pointer}
+.camadas label:hover{background:#ebe8db}
+.camadas label:has(:checked){background:#dfe7db}
+input{accent-color:var(--folha)}
+.ficha{margin-top:22px;padding-top:20px;border-top:1px solid var(--linha)}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:12px}
+select,button{font:inherit;color:inherit;background:#fff;border:1px solid #bdbcae;border-radius:6px;padding:6px 10px}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--folha);outline-offset:2px}
+.numeros{display:flex;gap:26px;margin:14px 0 2px}
+.numeros b{display:block;font-size:25px;font-weight:600;line-height:1.15}
+.numeros span{font-size:13px;color:var(--suave)}
+aside svg{display:block;width:100%;overflow:visible}
+aside svg text{font:11.5px var(--fonte);fill:var(--suave)}
+details{margin-top:14px;font-size:14px}
+summary{cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:4px 0;border-bottom:1px solid var(--linha);font-weight:400}
+th{color:var(--suave)} th:first-child,td:first-child{text-align:left}
+main{position:relative;min-width:0}
+#mapa{position:absolute;inset:0;background:#26332b;font-family:var(--fonte)}
+.barra{position:absolute;z-index:900;left:20px;right:20px;bottom:28px;max-width:860px;margin:auto;background:var(--papel);
+  border-radius:10px;padding:12px 18px;box-shadow:0 4px 20px #0006;display:grid;grid-template-columns:auto 1fr auto;gap:6px 16px;align-items:center}
+.barra strong{font-size:19px;font-weight:600;min-width:118px;text-align:right}
+.barra input{width:100%}
+.anos{grid-column:2;position:relative;height:16px;font-size:12px;color:var(--suave);margin:0 8px}
+.anos span{position:absolute;transform:translateX(-50%)}
+.legenda{position:absolute;z-index:900;right:20px;top:20px;background:var(--papel);border-radius:10px;padding:11px 15px;width:250px;box-shadow:0 4px 20px #0006;font-size:13.5px}
+.escala{height:12px;border-radius:3px;margin:7px 0 3px}
+.pontas{display:flex;justify-content:space-between;font-size:12.5px;font-variant-numeric:tabular-nums}
+.vazio{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:12.5px;color:var(--suave)}
+.vazio i{width:14px;height:12px;border:1.5px dashed #7c867e;border-radius:2px}
+.leaflet-tooltip{font:14px var(--fonte);color:var(--tinta);background:var(--papel);border:0;border-radius:6px;padding:6px 10px}
+.leaflet-tooltip b{font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:820px){
+  body{display:flex;flex-direction:column-reverse;justify-content:flex-end;height:auto} main{height:72vh;flex:none} aside{border:0;padding:20px 18px}
+  .legenda{top:10px;right:10px;width:200px;padding:8px 11px}
+  .anos{display:none} .barra{left:10px;right:10px;bottom:46px;padding:10px 12px;gap:4px 10px} .barra strong{min-width:0;font-size:16px}
+}
+</style>
+</head>
+<body>
+<aside>
+  <h1>Longevidade do canavial</h1>
+  <p class="suave" id="resumo"></p>
+  <p class="aviso" id="aviso" hidden></p>
+  <fieldset class="camadas" id="camadas"><legend>O que mostrar no mapa</legend></fieldset>
+  <section class="ficha" aria-live="polite">
+    <div class="topo"><h2 id="nome"></h2>
+      <select id="escolha" aria-label="Escolher talhão"></select></div>
+    <p class="suave" id="dados"></p>
+    <div class="numeros" id="numeros"></div>
+    <h3>NDVI mês a mês</h3>
+    <svg id="curva" viewBox="0 0 340 130" role="img" aria-label="Curva de NDVI do talhão"></svg>
+    <p class="suave" id="leitura"></p>
+    <div id="producao"><h3>Produtividade por safra (t/ha)</h3>
+      <svg id="barras" viewBox="0 0 340 140" role="img" aria-label="Produtividade por safra"></svg>
+      <details><summary>Ver tabela</summary><table id="tabela"></table></details></div>
+  </section>
+</aside>
+<main>
+  <div id="mapa"></div>
+  <div class="legenda"><div id="lTitulo"></div><div class="escala" id="lEscala"></div>
+    <div class="pontas" id="lPontas"></div><div class="vazio"><i></i>Sem dado</div></div>
+  <div class="barra" id="barra"><button id="tocar">Reproduzir</button>
+    <input type="range" id="mes" min="0" step="1" aria-label="Mês"><strong id="mesNome"></strong><div class="anos" id="anos"></div></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const D = __DADOS__;
+const $ = id => document.getElementById(id);
+const n = (v, c = 1) => v == null ? "–" : v.toLocaleString("pt-BR", {minimumFractionDigits: c, maximumFractionDigits: c});
+const sinal = (v, c = 1) => v == null ? "–" : (v > 0 ? "+" : "") + n(v, c).replace("-", "−");
+const MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const nomeMes = m => MES[+m.slice(5) - 1] + " de " + m.slice(0, 4);
+const VERDE = ["#f1f3d8","#c3dba0","#7fb86f","#3b8a4e","#0f4a2c"];
+const AZUL = ["#e3eef6","#a9cbe4","#639fcd","#2b6ea8","#123f6d"];
+const DIVERGE = ["#a8351c","#dd8a6b","#e9e6df","#7fabd2","#22609c"];
+
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function cor(rampa, f) {
+  f = Math.max(0, Math.min(1, f)) * (rampa.length - 1);
+  const i = Math.min(Math.floor(f), rampa.length - 2), a = hex(rampa[i]), b = hex(rampa[i + 1]);
+  return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * (f - i))).join()})`;
+}
+const ultima = t => (t.ciclos || []).filter(c => c.tch != null).at(-1);
+const faixa = f => { const v = D.talhoes.map(f).filter(x => x != null); return v.length ? [Math.min(...v), Math.max(...v)] : null; };
+
+// ---------- camadas ----------
+let mes = D.meses.length - 1, atual = D.talhoes[0], camada;
+const camadas = [
+  {id: "ndvi", nome: "Vigor da cana (NDVI) ao longo do tempo", titulo: () => "NDVI em " + nomeMes(D.meses[mes]),
+   valor: t => t.ndvi[mes], rampa: VERDE, lim: [0.15, 0.85], fmt: v => n(v, 2)},
+  {id: "tch", nome: "Produtividade da última colheita", titulo: () => "TCH da última colheita (t/ha)",
+   valor: t => ultima(t)?.tch, rampa: AZUL, fmt: v => n(v) + " t/ha"},
+  {id: "var", nome: "Mudança prevista para a próxima safra", titulo: () => "TCH previsto contra a safra anterior",
+   valor: t => t.variacao, rampa: DIVERGE, zero: true, fmt: v => sinal(v) + "%"},
+  {id: "perda", nome: "Ganho ou perda por corte", titulo: () => "Variação média do TCH por corte (t/ha)",
+   valor: t => t.perda, rampa: DIVERGE, zero: true, fmt: v => sinal(v, 1) + " t/ha"}
+].filter(k => {
+  const f = k.lim || faixa(k.valor);
+  if (!f) return false;
+  k.lim = k.zero ? [-1, 1].map(s => s * Math.max(Math.abs(f[0]), Math.abs(f[1]), 0.1)) : f[0] === f[1] ? [f[0] - 1, f[1] + 1] : f;
+  return true;
+});
+camada = camadas[0];
+camadas.forEach(k => {
+  const l = document.createElement("label"), i = document.createElement("input");
+  i.type = "radio"; i.name = "camada"; i.checked = k === camada;
+  i.onchange = () => { camada = k; if (k.id !== "ndvi") parar(); pintar(); };
+  l.append(i, k.nome); $("camadas").append(l);
+});
+
+// ---------- mapa ----------
+let mapa, formas = {};
+if (window.L) {
+  mapa = L.map("mapa", {zoomSnap: 0.25});
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    {maxZoom: 18, attribution: "Imagem de fundo: Esri, Maxar, Earthstar Geographics. NDVI: Copernicus Sentinel-2"}).addTo(mapa);
+  const grupo = L.featureGroup().addTo(mapa);
+  D.talhoes.forEach(t => {
+    formas[t.id] = L.geoJSON(t.geo).addTo(grupo).on("click", () => escolher(t))
+      .bindTooltip(() => { const b = document.createElement("div"), s = document.createElement("b"), v = camada.valor(t);
+        s.textContent = t.id; b.append(s, " " + (v == null ? "sem dado" : camada.fmt(v))); return b; }, {sticky: true});
+  });
+  mapa.fitBounds(grupo.getBounds(), {paddingTopLeft: [30, 40], paddingBottomRight: [30, 130]});
+  L.control.scale({imperial: false}).addTo(mapa);
+} else {
+  $("mapa").innerHTML = '<p style="color:#fff;padding:40px">O mapa precisa de internet para carregar. Conecte e atualize a página.</p>';
+}
+
+function pintar() {
+  D.talhoes.forEach(t => {
+    const v = camada.valor(t), sel = t === atual, [a, b] = camada.lim;
+    formas[t.id]?.setStyle(v == null
+      ? {fillOpacity: 0.08, fillColor: "#fff", color: sel ? "#ffd84d" : "#fff", weight: sel ? 4 : 1.2, dashArray: sel ? null : "4 4"}
+      : {fillOpacity: 0.88, fillColor: cor(camada.rampa, (v - a) / (b - a)), color: sel ? "#ffd84d" : "#fff", weight: sel ? 4 : 1, dashArray: null});
+  });
+  formas[atual.id]?.bringToFront();
+  $("lTitulo").textContent = camada.titulo();
+  $("lEscala").style.background = `linear-gradient(90deg,${camada.rampa.join()})`;
+  $("lPontas").replaceChildren(...[camada.lim[0], ...(camada.zero ? [0] : []), camada.lim[1]].map(v => {
+    const s = document.createElement("span"); s.textContent = v === 0 ? "0" : camada.fmt(v); return s; }));
+  $("barra").hidden = camada.id !== "ndvi";
+  $("mes").value = mes; $("mesNome").textContent = nomeMes(D.meses[mes]);
+  $("mes").setAttribute("aria-valuetext", nomeMes(D.meses[mes]));
+  desenharCurva();
+}
+
+// ---------- ficha do talhão ----------
+const el = (tag, at, texto) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in at) e.setAttribute(k, at[k]); if (texto != null) e.textContent = texto; return e; };
+const X0 = 26, X1 = 338;
+const px = i => X0 + (X1 - X0) * (D.meses.length > 1 ? i / (D.meses.length - 1) : 0.5);
+const py = v => 108 - 98 * Math.max(0, Math.min(1, v));
+
+function desenharCurva() {
+  const s = $("curva"); s.replaceChildren();
+  [0, 0.5, 1].forEach(v => s.append(el("line", {x1: X0, x2: X1, y1: py(v), y2: py(v), stroke: "#dcdacd"}),
+    el("text", {x: 0, y: py(v) + 4}, n(v, 1))));
+  const anos = D.meses.map((m, i) => [m, i]).filter(([m]) => m.endsWith("-01"));
+  anos.forEach(([m, i], k) => { if (anos.length < 9 || k % 2 === 0) s.append(el("text", {x: px(i), y: 126, "text-anchor": "middle"}, m.slice(0, 4))); });
+  (atual.ciclos || []).forEach(c => { const i = c.colheita ? D.meses.indexOf(c.colheita.slice(0, 7)) : -1;
+    if (i >= 0) s.append(el("line", {x1: px(i), x2: px(i), y1: 10, y2: 108, stroke: "#b4442a", "stroke-width": 1, "stroke-dasharray": "2 3"})); });
+  let d = "", antes = -9; // liga falhas de até 2 meses sem imagem
+  atual.ndvi.forEach((v, i) => { if (v == null) return; d += (i - antes <= 3 ? "L" : "M") + px(i).toFixed(1) + " " + py(v).toFixed(1); antes = i; });
+  s.append(el("path", {d, fill: "none", stroke: "#1f6b3f", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round"}));
+  s.append(el("line", {x1: px(mes), x2: px(mes), y1: 6, y2: 108, stroke: "#1d2a22", "stroke-width": 1}));
+  const v = atual.ndvi[mes];
+  if (v != null) s.append(el("circle", {cx: px(mes), cy: py(v), r: 4.5, fill: "#1f6b3f", stroke: "#f6f4ec", "stroke-width": 2}));
+  $("leitura").textContent = nomeMes(D.meses[mes]) + ": " + (v == null ? "sem imagem limpa" : "NDVI " + n(v, 2)) +
+    ((atual.ciclos || []).some(c => c.colheita) ? ". Tracejado: colheitas." : ".");
+}
+function mesDoPonteiro(e) {
+  const r = $("curva").getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 340;
+  mes = Math.max(0, Math.min(D.meses.length - 1, Math.round((x - X0) / (X1 - X0) * (D.meses.length - 1)))); parar(); pintar();
+}
+$("curva").style.cursor = "pointer";
+$("curva").onpointerdown = mesDoPonteiro;
+$("curva").onpointermove = e => { if (e.buttons || e.pointerType === "mouse") mesDoPonteiro(e); };
+
+function escolher(t) {
+  atual = t; $("escolha").value = t.id; $("nome").textContent = "Talhão " + t.id;
+  const u = (t.ciclos || []).at(-1), colhidos = (t.ciclos || []).filter(c => c.tch != null);
+  $("dados").textContent = [n(t.ha) + " ha", u && u.corte + "º corte", u && "variedade " + u.variedade, u && "solo " + u.solo].filter(Boolean).join(", ");
+  const itens = [];
+  if (colhidos.length) itens.push([n(colhidos.at(-1).tch), "t/ha em " + colhidos.at(-1).safra]);
+  if (t.previsto != null) itens.push([n(t.previsto), "t/ha previstas (" + sinal(t.variacao) + "%)"]);
+  if (t.prioridade != null) itens.push([t.prioridade + "º", "na vistoria"]);
+  $("numeros").replaceChildren(...itens.map(([a, b]) => { const d = document.createElement("div"), x = document.createElement("b"), y = document.createElement("span");
+    x.textContent = a; y.textContent = b; d.append(x, y); return d; }));
+  $("producao").hidden = !colhidos.length;
+  if (colhidos.length) {
+    const s = $("barras"), max = Math.max(...colhidos.map(c => c.tch)), passo = 340 / colhidos.length, larg = Math.min(30, passo - 8);
+    s.replaceChildren(el("line", {x1: 0, x2: 340, y1: 104, y2: 104, stroke: "#bdbcae"}));
+    colhidos.forEach((c, i) => {
+      const h = 84 * c.tch / max, x = passo * i + (passo - larg) / 2, y = 104 - h, r = Math.min(4, h), m = x + larg / 2;
+      const b = el("path", {d: `M${x} 104V${y + r}q0 ${-r} ${r} ${-r}h${larg - 2 * r}q${r} 0 ${r} ${r}V104z`, fill: "#2b6ea8"});
+      b.append(el("title", {}, `Safra ${c.safra}, ${c.corte}º corte: ${n(c.tch)} t/ha`));
+      s.append(b, el("text", {x: m, y: y - 5, "text-anchor": "middle"}, n(c.tch, 0)),
+        el("text", {x: m, y: 119, "text-anchor": "middle"}, c.safra), el("text", {x: m, y: 134, "text-anchor": "middle"}, c.corte + "º"));
+    });
+    const linha = (tag, v) => { const tr = document.createElement("tr"); v.forEach(x => { const q = document.createElement(tag); q.textContent = x; tr.append(q); }); return tr; };
+    $("tabela").replaceChildren(linha("th", ["Safra", "Corte", "Variedade", "TCH"]), ...colhidos.map(c => linha("td", [c.safra, c.corte + "º", c.variedade, n(c.tch)])));
+  }
+  pintar();
+}
+
+// ---------- tempo ----------
+let relogio = null;
+function parar() { clearInterval(relogio); relogio = null; $("tocar").textContent = "Reproduzir"; }
+$("tocar").onclick = () => {
+  if (relogio) return parar();
+  if (mes === D.meses.length - 1) mes = 0;
+  $("tocar").textContent = "Pausar"; pintar();
+  relogio = setInterval(() => { if (mes >= D.meses.length - 1) return parar(); mes++; pintar(); }, 450);
+};
+$("mes").max = D.meses.length - 1;
+$("mes").oninput = e => { parar(); mes = +e.target.value; pintar(); };
+D.meses.forEach((m, i) => { if (!m.endsWith("-01")) return; const s = document.createElement("span");
+  s.textContent = m.slice(0, 4); s.style.left = 100 * i / Math.max(1, D.meses.length - 1) + "%"; $("anos").append(s); });
+
+D.talhoes.forEach(t => $("escolha").add(new Option(t.id, t.id)));
+$("escolha").onchange = e => { const t = D.talhoes.find(x => x.id === e.target.value); escolher(t); mapa?.panInside(formas[t.id].getBounds().getCenter(), {padding: [80, 150]}); };
+$("resumo").textContent = `${D.talhoes.length} talhões, ${n(D.talhoes.reduce((s, t) => s + t.ha, 0), 0)} ha, ` +
+  `acompanhados pelo Sentinel-2 de ${nomeMes(D.meses[0])} a ${nomeMes(D.meses.at(-1))}. Clique em um talhão para ver a história dele.`;
+const aviso = [D.aviso, D.parcial && "Mapa parcial: as imagens ainda estão sendo baixadas."].filter(Boolean).join(" ");
+if (aviso) { $("aviso").textContent = aviso; $("aviso").hidden = false; }
+// Abre no mês mais recente com imagem para a maioria dos talhões
+for (let i = mes; i >= 0; i--) if (D.talhoes.filter(t => t.ndvi[i] != null).length > D.talhoes.length / 2) { mes = i; break; }
+escolher(D.talhoes.find(t => t.prioridade === 1) || atual);
+</script>
+</body>
+</html>
