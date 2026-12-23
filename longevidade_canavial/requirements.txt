@@ -1,0 +1,6 @@
+geopandas
+numpy
+pandas
+pystac-client
+rasterio
+shapely
